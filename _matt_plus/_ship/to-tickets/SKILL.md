@@ -42,6 +42,8 @@ Give each ticket its **blocking edges**: the other tickets that must complete be
 
 ## [YOU] Phase 4: Quiz the user
 
+Before the quiz, run the review at `../../spec-review.md` relative to this skill directory and fix what it finds.
+
 Present the breakdown as a numbered list. For each ticket show **Title**, **Blocked by**, and **What it delivers**.
 
 Ask:
