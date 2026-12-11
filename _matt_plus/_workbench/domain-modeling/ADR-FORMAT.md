@@ -1,28 +1,84 @@
 # ADR Format
 
-Reached from `skill://domain-modeling` when a decision passes the three tests and is recorded.
+Reached from `skill://domain-modeling` when a decision is being recorded.
 
-ADRs live in `docs/adr/` and use sequential numbering: `0001-slug.md`, `0002-slug.md`, etc. Create the folder lazily: only when the first ADR is needed.
+ADRs live in `docs/adr/`, sequential numbering `0001-slug.md`, `0002-slug.md`. Create the folder lazily, only when the first ADR is needed.
 
-## One file per decision family
+## The gate: default is no ADR
 
-A decision is the smallest unit a future reader would re-litigate, not the smallest unit you decided. If two decisions share the same future reader and the same rejected alternative, they are one family. A feature may add zero records.
+An ADR is a current-state reading surface, not a diary. Creation is rare. A feature, fix, or tuning change may add zero records.
 
-The active set is a current-state reading surface, not a history. The 12k cap is a ceiling, not a target: there is no minimum, and a new project may have one record. Measure the numbered records only, not the README:
+Create a **new family** only when all three tests pass, and you can write each proof in one sentence:
+
+1. **Hard to reverse** — name the cost of changing your mind later.
+2. **Surprising without context** — name the wrong assumption a future reader will make from the code alone.
+3. **Real trade-off** — name the rejected alternative and why it lost.
+
+If any proof will not write, there is no ADR. The decision goes to the spec, the code, or the commit message. "We did the obvious thing" is not a record.
+
+Before proposing a new family, search the active set (`grep` the candidate terms in `docs/adr/`). If an existing family shares the same future reader and the same rejected alternative, extend that family instead — a new file is forbidden for absorbable content. The proposal to the user states: the three proofs, the families searched, and why absorption fails.
+
+**User confirmation creates the file.** An agent-initiated candidate stays a proposal in your reply until the user confirms it. The user's explicit instruction to record a specific named decision is that confirmation; a conditional "record it if it belongs" is not — the gate decides. Edits inside an existing family, within work the user already approved, need no separate confirmation.
+
+### What qualifies
+
+- Architectural shape; integration patterns between contexts.
+- Platform, protocol, or datastore choices others depend on (lock-in at a seam).
+- Boundary and scope decisions, including the explicit no-s.
+- Deliberate deviations from the obvious path.
+- Constraints not visible in the code (compliance, partner contracts, floors).
+- A non-obvious rejection a future reader will plausibly re-propose.
+
+### What never qualifies
+
+- Feature behavior, UI/export formats, layout, sizes, copy of a surface.
+- Thresholds, tuning values, list contents, cache sizes.
+- Bug fixes, test procedures, refactors behind the same seam.
+- Dependency bumps or library swaps behind the same seam (see the vendor rule below).
+- Anything already stated in the spec, `DESIGN.md`, the lane doc, or the code.
+
+## Size caps (hard, not targets)
+
+- **One family ≤ 3,000 characters.** A family over the cap shrinks, splits, or merges before anything is added to it.
+- **One decision paragraph ≤ 3 sentences and ≤ 600 characters.**
+- **Active set ≤ 12k tokens (~48k characters) per reading surface.** The cap is a ceiling, not a target; there is no minimum.
+
+Measure the numbered records only, never the README:
 
 ```sh
+wc -c docs/adr/[0-9]*.md        # per family, then total
 find docs/adr -maxdepth 1 -name '[0-9]*.md' -exec cat {} + | wc -m
 ```
 
 ```powershell
-(Get-ChildItem docs/adr -File | Where-Object Name -match '^\d' | Get-Content -Raw | Measure-Object -Character).Characters
+Get-ChildItem docs/adr -File | Where-Object Name -match '^\d' | Select-Object Name, Length
 ```
 
-A rough token count is characters / 4, so 12k tokens is about 48k characters. Run the command in the set you are editing. Over 48k characters is over budget: combine or retire before adding.
+A big project gets more reading surfaces, not a bigger one: system-wide decisions stay in `docs/adr/`; context decisions go under `src/<context>/docs/adr/` (`GLOSSARY-MAP.md` routes to them). Keep root set plus the one context set a task reads under the same 12k. If a single context still exceeds it, split the context; do not raise the ceiling.
 
-A big project gets more reading surfaces, not a bigger one. Keep `docs/adr/` for system-wide decisions and put context decisions under `src/<context>/docs/adr/`; `GLOSSARY-MAP.md` routes to them. Keep the total an agent reads for one task — the root set plus the one context set it needs — under 12k; if that total is over, shrink the root set first because it should hold only decisions every context depends on. If one context set still exceeds 12k, cut spec content, merge families that share a reader and alternative, retire decisions that are no longer active, or split the context. A single context that genuinely needs more than 12k is too broad to be one context; split it rather than raising the ceiling.
+## Slop ban list: never in an ADR
 
-The folder README maps the active families and retired numbers; keep it a map, not a policy essay. The rules live in this skill.
+- Version numbers, pins, hashes, byte/KB/MB sizes, dates.
+- File inventories and paths beyond naming the seam once.
+- Function, field, signature, enum, or step lists.
+- Cache sizes/keys, counts, and threshold enumerations.
+- License filenames, test procedures, commit references.
+
+The rot test: **if a fact rots when a dependency bumps or a file moves, it does not belong.** Write the choice and why, in names, not inventory; the manifest, lockfile, code, and spec hold the rest.
+
+Vendor rule: record the distribution constraint, never the inventory. A vendored library behind an unchanged seam is a manifest/code fact, not a decision. Write the choice once:
+
+> Bad (real specimen, trimmed): "**Vendor text libraries in `3rdparty/`** `wink-nlp` 2.4.0 with `wink-eng-lite-web-model` 1.8.1 (`3rdparty/wink-nlp-2.4.0.mjs`, pos stage only) replaces `compromise` … copies both upstream MIT license texts beside it (`wink-nlp-2.4.0-LICENSE.txt`, …) … 11,313,858 B … 3,655,392-byte bundle … bounded 256-entry LRU keyed by `s:` …" — 600+ characters to say the next line.
+>
+> Good: "**Vendored locally, failures fatal.** All runtime libraries and weights ship in `3rdparty/`; remote load is disabled and a missing asset stops the operation. CDN/runtime-fetch was rejected: network failure must not become a silent degraded lane."
+
+## Editing: rewrite, never append
+
+- **No "Amendment (date):" paragraphs or changelog headings. Ever.** Dated accretion is a diary, and it only grows.
+- An edit states the current decision. Every added sentence deletes or replaces the superseded sentence in the same edit. An edit that only adds is wrong.
+- Match the caps, not neighboring density. Existing bloated ADRs are not a style guide; copy their size limits, not their paragraph length.
+- Fix, tune, test, and refactor work does not touch an ADR in the same change unless it reverses a recorded decision. A reversal rewrites that paragraph (or the family, below) — it does not append a note under it.
+- If a family is over cap, has dated amendments, or more than half its paragraphs need changes, rewrite it from scratch until it fits. Do not trim around the edges.
 
 ## Template
 
@@ -35,40 +91,10 @@ The folder README maps the active families and retired numbers; keep it a map, n
 **{Decision two}.** ...
 ```
 
-No frontmatter; git history is the date. A record can be a few paragraphs.
-
-Before writing, search the active set: each fact lives in exactly one family. If it already lives there, extend that record. If it lives elsewhere, cite it instead of restating it.
-
-Names only: the module, seam, or term. Signatures, field lists, file inventories, layout sizes, step lists, and test procedures belong in code, the spec, `DESIGN.md`, or the lane doc.
-
-Default is no sections. `Considered Options` only if a future reader would plausibly re-propose the rejected option; one line per alternative, name plus why rejected. `Consequences` only if the record does not already state the effect; one line per effect.
+No frontmatter, no status, no date — git history is the date. Each fact lives in exactly one family; if it lives elsewhere, cite that record instead of restating it. Default is no sections: `Considered Options` only when a future reader would plausibly re-propose the alternative (one line each, max three), `Consequences` only when the record does not already state the effect (one line each).
 
 ## Numbering and retirement
 
-New families take the next number after the highest in use. Numbers are never reused.
+New families take the next number after the highest in use; numbers are never reused — except a whole-set compaction rewrite, in one commit, that renumbers sequentially and updates every citation. A minor change edits the family in place. A major change, or a change to half the family, writes a new family that restates the current state, deletes the old file, and lists the old number under Retired in the README; no `superseded by` stub stays in the active folder. If a family is too broad or changes often, split it; if two families are one decision, merge them.
 
-A minor change to one decision edits the family record in place; git history is the old state.
-
-A major change, or a change to half the family, writes a new family record that restates the current family, deletes the old file, and lists the old number under Retired in the README. Do not keep a `superseded by` stub in the active folder; git history holds the old text.
-
-If a family is too broad or changes often, split it into two families. If two families are one decision, merge them.
-
-## When to offer an ADR
-
-All three of these must be true:
-
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will look at the code and wonder "why on earth did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
-
-If a decision is easy to reverse, skip it: you'll just reverse it. If it's not surprising, nobody will wonder why. If there was no real alternative, there's nothing to record beyond "we did the obvious thing."
-
-### What qualifies
-
-- **Architectural shape.** "We're using a monorepo." "The write model is event-sourced, the read model is projected into Postgres."
-- **Integration patterns between contexts.** "Ordering and Billing communicate via domain events, not synchronous HTTP."
-- **Technology choices that carry lock-in.** Database, message bus, auth provider, deployment target. Not every library: just the ones that would take a quarter to swap out.
-- **Boundary and scope decisions.** "Customer data is owned by the Customer context; other contexts reference it by ID only." The explicit no-s are as valuable as the yes-s.
-- **Deliberate deviations from the obvious path.** "We're using manual SQL instead of an ORM because X." Anything where a reasonable reader would assume the opposite. These stop the next engineer from "fixing" something that was deliberate.
-- **Constraints not visible in the code.** "We can't use AWS because of compliance requirements." "Response times must be under 200ms because of the partner API contract."
-- **Rejected alternatives when the rejection is non-obvious.** If you considered GraphQL and picked REST for subtle reasons, record it; otherwise someone will suggest GraphQL again in six months.
+The folder README maps the active families and retired numbers only; it is not a policy essay. The rules live here.

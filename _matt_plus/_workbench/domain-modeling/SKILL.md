@@ -6,9 +6,9 @@ disable-model-invocation: true
 
 # Domain Modeling
 
-Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing down a real term or a decision that passes the tests the moment it crystallises. (Merely *reading* `GLOSSARY.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
+Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing down a real term the moment it resolves, or recording a decision once it passes the ADR gate. (Merely *reading* `GLOSSARY.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
 
-Invocation is `/skill:domain-modeling`, or the user naming it. It runs alongside the design work it is sharpening, not as a separate pass after it: a real term gets written down when it resolves, while the rest stays in the design.
+Invocation is `/skill:domain-modeling`, or the user naming it. It runs alongside the design work it is sharpening, not as a separate pass after it: a real term gets written down when it resolves, while the rest stays in the design. An ADR candidate is not recorded the moment it is mentioned — it is recorded only after it passes the gate in `ADR-FORMAT.md` and, for a new family, the user confirms it.
 
 The names you settle here are the names the architecture takes. When the question turns to where a module's interface sits, how deep it is, or which dependencies cross its seam, read `skill://codebase-design` for that vocabulary: domain language names the seams, and the two references are consulted together.
 
@@ -70,13 +70,9 @@ When a term is resolved, update `GLOSSARY.md` right there, but only when the ter
 
 ### Offer ADRs sparingly
 
-Only offer to create an ADR when all three are true:
+Default answer: no ADR. Offer one only when all three gate tests pass and each proof writes in one sentence — hard to reverse (name the cost), surprising without context (name the wrong assumption), real trade-off (name the rejected alternative and why it lost). A feature may add zero ADRs; a fix, tune, or refactor behind the same seam adds none and does not touch an existing record unless it reverses a recorded decision.
 
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
-
-If any is missing, skip it. A feature may add zero ADRs. One file is one decision family, not one decision: if two decisions share the same future reader and the same rejected alternative, they are one family. If the content is a layout, size, copy, step list, field list, enum, or test procedure, it is spec, not an ADR; put it in the spec, `DESIGN.md`, code, or the lane doc. Keep the active set under 12k tokens; combine or retire before adding past that. The ceiling, measuring command, and family format live in `skill://domain-modeling/ADR-FORMAT.md`.
+One file is one decision family, not one decision: if two decisions share the same future reader and the same rejected alternative, they are one family — extend it, never create a sibling. A new family also needs the user's confirmation before the file exists; until then it stays a proposal in your reply. The gate, hard size caps, slop ban list, and rewrite-never-append editing rule live in `skill://domain-modeling/ADR-FORMAT.md`.
 
 ## Reference files
 
