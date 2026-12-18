@@ -3,55 +3,37 @@ name: tdd
 description: Test-driven development, the red → green loop. Fire this before writing production code, when a reported bug needs a failing test to reproduce it, when the user says red-green-refactor, or when a feature needs integration tests.
 ---
 
-You [YOU] are the implementer at the keyboard. This skill is the reference that makes the loop produce tests worth keeping: what a good test is, where it goes, the anti-patterns, and the rules of the loop. Every section applies on every cycle; consult them before the cycle, not after it.
+# Test-Driven Development
 
-Invocation: `/skill:tdd`, or the user naming it. No arguments. Invoking it authorises writing the failing test first and holding the implementation to it.
+TDD is the red → green loop. Consult every section before and during each cycle, not after.
 
-When exploring the codebase, read `GLOSSARY.md` if it exists, so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you touch.
+When exploring, read `GLOSSARY.md` (if present) so test names and interfaces match domain language, and respect ADRs in the area you touch.
 
 ## What a good test is
 
-Tests verify behaviour through public interfaces, never implementation details. Code can be rewritten entirely; the tests should not notice. A good test reads like a specification — "user can checkout with valid cart" names the capability that exists — and it survives refactors because it does not care about internal structure. One logical assertion per test, describing WHAT, not HOW.
+Tests verify observable behaviour through public interfaces, never implementation details. Code can be rewritten entirely and tests should not notice. A good test reads like a specification ("user can checkout with valid cart"), with one logical assertion describing WHAT, not HOW.
 
-The expected value must come from a source independent of the code under test: a known-good literal, a worked example, the spec. Otherwise the test cannot disagree with the code.
-
-Mock at system boundaries only: external APIs, the database (prefer a real test DB), time and randomness, sometimes the file system. Your own modules and internal collaborators stay real.
-
-Two references carry the detail, and each is read once per cycle at most: `skill://tdd/tests.md` for worked good and bad tests, `skill://tdd/mocking.md` for where to mock and how to shape an interface so a mock stays trivial.
+References (read on demand):
+- `skill://tdd/tests.md` — worked good and bad test examples
+- `skill://tdd/mocking.md` — boundary-only mocking and mockable interface shapes
 
 ## Seams: where tests go
 
-A **seam** is the public boundary you test at: the interface where you observe behaviour without reaching inside. Tests live at seams, never against internals.
+A **seam** is the public boundary where you observe behaviour without reaching inside.
 
-## [YOU] Phase 1: Agree the seams
+**Test only at pre-agreed seams.** Before writing any test, list the proposed seams (one line each: what it catches, what it misses) and confirm with the user: *"What's the public interface, and which seams should we test?"* Prefer existing seams and the highest seam available.
 
-Before writing any test, write down the seams under test and confirm them with the user: "What's the public interface, and which seams should we test?" No test is written at an unconfirmed seam. You cannot test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case. Prefer an existing seam to a new one, and the highest one available.
+When the interface shape itself is in question (depth, seam placement, what to expose), read `skill://codebase-design` for the shared vocabulary.
 
-When the shape of that interface is itself in question — how deep the module is, where the seam belongs, what it should expose — read `skill://codebase-design` for the shared vocabulary. It is a reference to consult, not a session to run.
+## Anti-patterns
 
-**Done**: the confirmed seams are written down, one line each, and the user has agreed to them.
+- **Implementation-coupled**: mocks internal collaborators, tests private methods, asserts call counts/order, or verifies via a side channel (e.g. querying the DB directly). Tell: breaks on behaviour-preserving refactors.
+- **Tautological**: recomputes the expected value the same way the code does (`expect(add(a, b)).toBe(a + b)`), passing by construction. Expected values must come from an independent source: a known-good literal, worked example, or spec.
+- **Mock drift**: a boundary mock returns, throws, or writes something the real dependency never would, so tests pass against fictional behaviour. Ground mocks in an independent source: recorded responses, dependency docs/types, or contract tests.
+- **Horizontal slicing**: writing all tests first, then all implementation. Bulk tests pin *imagined* shapes instead of user-facing behaviour and lock structure before you learn from the code. Work in **vertical slices** instead: one test → one implementation → repeat, each a **tracer bullet**.
 
-## [YOU] Phase 2: Red
+## Rules of the loop
 
-Write the test for one behaviour at the agreed seam and watch it fail. It must fail because the behaviour is missing: a test that passes on the first run, or fails on a typo or a missing import, has verified nothing yet and gets fixed before you move on.
-
-Two anti-patterns to refuse here:
-
-- **Implementation-coupled**: mocks internal collaborators, tests private methods, asserts on call counts or call order, or verifies through a side channel (querying the database instead of using the interface). The tell: the test breaks when you refactor but the behaviour has not changed.
-- **Tautological**: the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code.
-
-**Done**: the new test fails, and the failure message names the missing behaviour.
-
-## [YOU] Phase 3: Green
-
-Write only enough code to pass that one test. Do not anticipate future tests and do not add speculative features.
-
-Work in **vertical slices**, one at a time: one test → one implementation → repeat, each test a **tracer bullet** that responds to what the last cycle taught you. The alternative — all tests first, then all implementation — is **horizontal slicing**: bulk tests verify _imagined_ behaviour, they pin the _shape_ of things rather than user-facing behaviour, they go insensitive to real change, and you commit to test structure before understanding the implementation.
-
-**Done**: the whole suite is green, and the diff holds nothing the failing test did not demand.
-
-## [YOU] Phase 4: Hand the cycle to review
-
-Refactoring is not part of this loop. It belongs to the review stage: `skill://code-review` owns the cleanup pass, run with the suite green and behaviour unchanged. Skipping it is how a cycle ends on green with the design worse than it started, and the next cycle inherits the mess — so the hand-off is part of the job, not an optional extra.
-
-**Done**: the suite is green and the cycle is handed to `skill://code-review`, which sets what the refactor changes.
+- **Red before green.** Write one failing test at the agreed seam and watch it fail *because the behaviour is missing* (not a typo or missing import), then write only enough code to pass it. No speculative features.
+- **One slice at a time.** One seam, one test, one minimal implementation per cycle.
+- **Refactoring belongs to review, not this loop.** Hand the green cycle to `skill://code-review` to drive cleanup with behaviour unchanged.

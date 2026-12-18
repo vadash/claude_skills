@@ -1,8 +1,6 @@
 # Deepening
 
-How to deepen a cluster of shallow modules safely, given its dependencies. Assumes the vocabulary in `skill://codebase-design`: **module**, **interface**, **seam**, **adapter**.
-
-Reached from `skill://codebase-design` when a deepening candidate exists and the question is how to make it safe. Read before touching the cluster, not after.
+How to deepen a cluster of shallow modules safely, given its dependencies. Assumes `skill://codebase-design` vocabulary: **module**, **interface**, **seam**, **adapter**.
 
 ## Dependency categories
 
@@ -38,6 +36,4 @@ Third-party services (Stripe, Twilio, etc.) you don't control. The deepened modu
 - Tests assert on observable outcomes through the interface, not internal state.
 - Tests should survive internal refactors, since they describe behaviour, not implementation. If a test has to change when the implementation changes, it's testing past the interface.
 
-## Next
-
-The candidate's dependencies are classified and the deepened module is shaped, but the interface itself is still the first idea → read `skill://codebase-design/DESIGN-IT-TWICE.md`.
+When the interface itself is still open → read `skill://codebase-design/DESIGN-IT-TWICE.md`.

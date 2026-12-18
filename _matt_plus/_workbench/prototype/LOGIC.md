@@ -55,9 +55,7 @@ Send them the file, or open it for them. They'll click through the walkthroughs 
 
 ### 5. Capture the answer and the prototype
 
-Once the prototype has answered its question, capture the answer, then capture the prototype the way `skill://prototype` describes. The logic-specific mapping: the validated reducer / machine / function set lifts into the real module (the decision, absorbed); the HTML shell rides along to the throwaway branch that keeps the prototype as a primary source, and being one self-contained file, it stays trivially re-runnable there.
-
-**Done**: the reducer / machine / function set has lifted into the real module, and the HTML shell sits on the throwaway branch.
+Once the prototype has answered its question, capture the answer and prototype per `skill://prototype`: lift the validated reducer / machine / function set into the real module, and commit the self-contained HTML shell to the throwaway branch.
 
 ## Anti-patterns
 

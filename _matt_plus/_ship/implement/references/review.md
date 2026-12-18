@@ -1,45 +1,43 @@
 # Review a committed range
 
-Two axes over one committed range: **Standards** (does the code follow this repo's documented standards and the smell baseline?) and **Spec** (does it do R1…Rn?). They stay separate because a change passes one while failing the other, and merging the reports lets one mask the other.
+Two axes over one committed range: **Standards** (repo standards + smell baseline) and **Spec** (R1…Rn). Keep them separate so one cannot mask the other.
 
 ## When
 
-- A slice the plan **flagged**, over `<slice base>..HEAD`, before the next slice.
-- Always the **end review** over `<run base>..HEAD`, at most two invocations.
+- **Flagged slice**: `<slice base>..HEAD`, before the next slice (one pass).
+- **End review**: `<base>..HEAD`, at most two passes.
 
 ## Dispatch
 
-One parallel batch of two `reviewer` tasks — Standards and Spec. Each prompt is self-contained: it names the repo, the range, the run's git command, the axis, and the standards sources. Each reviewer reads `skill://code-review` and `skill://code-review/references/smells.md` itself, so no smell list is pasted — that pointer is why the baseline has exactly one home.
+One parallel batch of two fresh `reviewer` tasks (Standards and Spec). Each reads `skill://code-review` and `skill://code-review/references/smells.md` itself — never paste the smell list.
 
 ```markdown
 Review the committed range <base>..HEAD in <repo>.
 Run: git log <base>..HEAD --oneline; git diff <base>...HEAD
-Read and follow skill://code-review, including skill://code-review/references/smells.md.
+Read and follow skill://code-review and skill://code-review/references/smells.md.
 Axis: <Standards | Spec>
 Display-channel probe (both axes, only when the diff touches UI output paths): name the
 captured output each branch drops, and where it surfaces instead; a branch that discards
 output with no surface is a finding.
-Standards sources: <repo standards paths, from Phase 1>
+Standards sources: <repo standards paths from Phase 1>
 Spec: R1…Rn verbatim.
 
-Verbatim quotes, no paraphrase: cite every finding as file:line and quote the hunk or
-the standard line it breaks. The repo's documented standard overrides the baseline.
-Skip anything tooling already enforces. Under 400 words.
+Cite every finding as file:line with verbatim quotes (no paraphrase) of the hunk or
+standard/spec line it breaks. Repo standards override the smell baseline. Skip anything
+tooling already enforces. Be concise.
 Clean axis → report exactly `PASS`.
 ```
 
-`PASS` is the only clean verdict; anything else is findings. Quote because a paraphrase of a hunk drifts from the hunk and cannot be checked.
+`PASS` is the only clean verdict; anything else is findings.
 
 ## Fix loop
 
-- Design or multi-site finding → one Worker fixer, dispatched with the findings.
-- Mechanical finding → the Orchestrator fixes it directly.
-- Then the **Wall**, then one commit: `fix(<scope>): address review findings`.
+- Design or multi-site finding → one Worker fixer with the findings.
+- One-line mechanical finding → Orchestrator fixes directly.
+- Re-run the wall, then commit `fix(<scope>): address review findings`.
 
-## End review
+## End review passes
 
-Review 1 is the same two-axis batch over `<run base>..HEAD`; its fixes take the same Wall and commit path.
+Pass 1 runs the two-axis batch over `<base>..HEAD`. **Pass 2** runs only if pass 1 produced fixes: re-check each pass-1 finding against the fix commits and scan the fix diff. One fix max for pass-2 findings, never a third pass. Copy anything still open verbatim into the final report.
 
-**Review 2** runs only when review 1 produced fixes: re-check each review-1 finding against the fix commits, then scan the fix diff. A finding in review 2 gets one fix, never a third invocation. Whatever stays open is copied verbatim into the report — a finding you cannot close is information, not a failure to hide.
-
-Findings are judgement calls, not a score. There is no clean-up-to-100%; a PASS with a noted nit is a pass.
+Findings are judgement calls, not a score — a `PASS` with a noted nit is a pass.

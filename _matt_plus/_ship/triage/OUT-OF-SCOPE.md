@@ -69,7 +69,7 @@ Durability matters: a reason that names a temporary circumstance ("we're too bus
 
 ## When to check
 
-Read every file in `.out-of-scope/` during Phase 2 (Gather context). For a new item:
+Read every file in `.out-of-scope/` during step 1 (Gather context). For a new item:
 
 - Match by **concept similarity**, not keywords: "night theme" matches `dark-mode.md`.
 - On a match, surface it: "This is similar to `.out-of-scope/dark-mode.md`. We rejected it because [reason]. Do you still feel the same way?"

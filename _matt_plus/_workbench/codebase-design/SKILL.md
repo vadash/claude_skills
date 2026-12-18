@@ -6,9 +6,7 @@ disable-model-invocation: true
 
 # Codebase Design
 
-Design **deep modules**: a lot of behaviour behind a small interface, placed at a clean seam, testable through that interface. Use this language and these principles wherever code is being designed or restructured. The aim is leverage for callers, locality for maintainers, and testability for everyone.
-
-This is a reference to consult, not a session to run. There is nothing to walk through, no phases, and no report at the end: read the parts the design question touches, then design. Invocation is `/skill:codebase-design`, or the user naming it.
+Design **deep modules**: a lot of behaviour behind a small interface, placed at a clean seam, testable through that interface. Reference to consult while designing or restructuring code; aim for leverage for callers, locality for maintainers, and testability for everyone.
 
 ## Glossary
 
@@ -30,7 +28,7 @@ Use these terms exactly: don't substitute "component," "service," "API," or "bou
 
 **Locality**: what maintainers get from depth. Change, bugs, knowledge, and verification concentrate in one place rather than spreading across callers. Fix once, fixed everywhere.
 
-The names of the things you are designing are domain language, not architecture language. When a seam needs its name, a term needs sharpening, or two overlapping words need separating, read `skill://domain-modeling`: the two vocabularies are consulted together, and a module named in the project's own words is navigable where a module named after its shape is not.
+Domain language names the seams: when a term needs sharpening or two overlapping words need separating, read `skill://domain-modeling`.
 
 ## Deep vs shallow
 
@@ -115,7 +113,5 @@ Good interfaces make testing natural:
 
 ## Going deeper
 
-Two reference files sit beside this one, each reached from here, each read once the question it answers comes up.
-
-- A cluster of shallow modules already exists and you have decided to deepen it → read `skill://codebase-design/DEEPENING.md` before touching it: dependency categories decide how the deepened module is tested across its seam, then seam discipline and replace-don't-layer testing.
-- The deepening candidate is agreed but its interface is not, and the first idea is unlikely to be the best → read `skill://codebase-design/DESIGN-IT-TWICE.md`: a parallel sub-agent pattern that produces several radically different interfaces for the same module, then compares them on depth, locality, and seam placement.
+- **Deepening a shallow cluster**: read `skill://codebase-design/DEEPENING.md` before touching it (dependency categories, seam discipline, replace-don't-layer testing).
+- **Exploring alternative interfaces**: read `skill://codebase-design/DESIGN-IT-TWICE.md` (parallel subagents designing radically different interfaces, compared on depth, locality, and seam placement).

@@ -2,9 +2,7 @@
 
 When the user wants to explore alternative interfaces for a chosen deepening candidate, use this parallel sub-agent pattern. Based on "Design It Twice" (Ousterhout): your first idea is unlikely to be the best.
 
-Uses the vocabulary in `skill://codebase-design`: **module**, **interface**, **seam**, **adapter**, **leverage**.
-
-Reached from `skill://codebase-design` when the candidate is chosen and its interface is the open question. The first idea is the one this file exists to displace.
+Uses `skill://codebase-design` vocabulary: **module**, **interface**, **seam**, **adapter**, **leverage**.
 
 ## Process
 
@@ -20,7 +18,7 @@ Show this to the user, then immediately proceed to Step 2. The user reads and th
 
 ### 2. Spawn sub-agents
 
-Spawn 3+ sub-agents in parallel. Each must produce a **radically different** interface for the deepened module.
+Spawn 3+ subagents in parallel, each with a fresh context window. Each must produce a **radically different** interface for the deepened module.
 
 Prompt each sub-agent with a separate technical brief (file paths, coupling details, dependency category from `skill://codebase-design/DEEPENING.md`, what sits behind the seam). The brief is independent of the user-facing problem-space explanation in Step 1. Give each agent a different design constraint:
 
@@ -43,6 +41,4 @@ Each sub-agent outputs:
 
 Present designs sequentially so the user can absorb each one, then compare them in prose. Contrast by **depth** (leverage at the interface), **locality** (where change concentrates), and **seam placement**.
 
-After comparing, give your own recommendation: which design you think is strongest and why. If elements from different designs would combine well, propose a hybrid. Be opinionated: the user wants a strong read, not a menu.
-
-**Done**: the user has seen every design, the comparison named depth, locality, and seam placement for each, and you have stated which one you recommend and why.
+After comparing, give an opinionated recommendation (or hybrid) and why.
