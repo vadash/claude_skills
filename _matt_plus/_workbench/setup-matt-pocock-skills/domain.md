@@ -16,4 +16,4 @@ When your output names a domain concept (issue title, proposal, hypothesis, test
 
 ## Decisions
 
-Read the active ADR families for the area. A feature may add zero records; `skill://domain-modeling` owns the bar and format. Do not write an ADR for feature behavior, layout, sizes, steps, fields, or test procedures; those live in the spec, `DESIGN.md`, code, or the lane doc. Surface a conflict with an active ADR by naming it and why it should be reopened.
+Read the active ADR families for the area. Most features touch zero ADRs; `docs/adr/README.md` and `skill://domain-modeling/ADR-FORMAT.md` own the gate, caps, and Rot test. Record only hard-to-reverse trade-offs and invisible invariants — never parameters, CLI flags, migration footnotes, or walkthroughs recoverable in 30 seconds from code. Surface a conflict with an active ADR by naming it and why it should be reopened, and `grep` sibling ADRs whenever reversing a recorded decision.

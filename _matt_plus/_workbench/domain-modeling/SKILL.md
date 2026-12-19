@@ -47,9 +47,10 @@ Create files lazily — only when the first qualifying term or ADR is written.
 - **Stress-test with scenarios**: invent edge-case scenarios that force sharp boundaries between concepts.
 - **Cross-reference with code**: surface contradictions between stated intent and existing code.
 - **Update `GLOSSARY.md` inline**: capture qualifying terms immediately (don't batch), only when they pass `skill://domain-modeling/GLOSSARY-FORMAT.md` (contested term or `_Avoid_` synonym; most features add zero; product language only, never code/UI/config/build terms).
-- **Offer ADRs sparingly**: default is no ADR. Only propose one when all three proofs pass (hard to reverse, surprising without context, real trade-off). One file = one decision family; extend an existing family before proposing a new one, and get user confirmation before creating a new family file. Full gate, caps, slop ban, and rewrite rules live in `skill://domain-modeling/ADR-FORMAT.md`.
+- **Offer ADRs sparingly**: default is zero ADR edits. Every new family and every new paragraph inside an existing family must clear all three proofs (hard to reverse, surprising without context, real trade-off) and the 30-second lookup / Rot tests. Extend an existing family before proposing a new one, get user confirmation before creating a new family file, and run `scripts/check_adrs.py` plus a cross-family `grep` before finishing. Full rules live in `skill://domain-modeling/ADR-FORMAT.md`.
 
 ## Reference files (read on demand)
 
 - `skill://domain-modeling/GLOSSARY-FORMAT.md` — entry format, `_Avoid_` & cross-term bolding rules, inclusion test, `GLOSSARY-MAP.md`.
-- `skill://domain-modeling/ADR-FORMAT.md` — 3-proof gate, size caps, slop ban list, rewrite-never-append editing, template, retirement.
+- `skill://domain-modeling/ADR-FORMAT.md` — 3-proof gate, 30-second lookup & Rot tests, size caps, rewrite-never-append editing, completion check, `docs/adr/README.md` bootstrap.
+- `scripts/check_adrs.py` — mechanical check for file/paragraph/total caps and broken relative markdown links.

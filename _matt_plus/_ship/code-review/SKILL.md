@@ -41,7 +41,7 @@ The smell baseline always applies on top and lives in `skill://code-review/refer
 Spawn both read-only `reviewer` subagents in one batch with fresh contexts.
 
 - **Standards reviewer** — give both diff commands, the commit list, the standards file paths, and `skill://code-review/references/smells.md`:
-  > Read `skill://code-review/references/smells.md` first. Report, per file/hunk: (a) every documented-standard breach (cite file + rule); (b) every baseline smell (name it, quote the hunk). Documented breaches can be hard; smells are judgement calls, and documented repo standards override the baseline. Skip anything tooling already enforces.
+  > Read `skill://code-review/references/smells.md` first. Report, per file/hunk: (a) every documented-standard breach (cite file + rule); (b) every baseline smell (name it, quote the hunk). Documented breaches can be hard; smells are judgement calls, and documented repo standards override the baseline. Skip anything tooling already enforces. If the diff touches `docs/adr/`, also check ADR hygiene: flag hunks failing the 30-second lookup test (tuning parameters, CLI flags, schema-migration notes, mechanism walkthroughs) or contradicting another active ADR.
 - **Spec reviewer** (skip if no spec) — give both diff commands, the commit list, and the spec path or contents:
   > Report: (a) missing or partial spec requirements; (b) unrequested behaviour (scope creep); (c) requirements implemented incorrectly. Quote the spec line behind each finding.
 
