@@ -20,6 +20,16 @@ Flow: `[Scout if cold] → Plan → per slice [Worker → Slice wall → Commit 
 - Distil **R1…Rn** (numbered requirements every reviewer gets). Paste R1…Rn verbatim **plus the worked formula/example** into each slice `context` — the example is the acceptance.
 - Spec gap that changes design → one question before Plan. Small gap → pick the boring option and report it.
 - **Warm** run (design already in this conversation, e.g. after `to-spec` or `grilling`) skips Phase 1. **Cold** run (bare ticket reference) runs Phase 1.
+- **Acceptance prerequisites:** identify required device, platform, signing, and field evidence from the ticket; check availability before Plan using the repo's prerequisite command when provided. Record unavailable gates as **NOT RUN**, then finish reachable work without substituting host tests or mocks for that evidence.
+
+### Completion states
+
+An observed correctness/security failure on any platform leaves the implementation **unverified** until fixed, even when all host checks pass. Missing evidence and failing evidence are different states.
+
+- **Implementation verified:** reachable implementation and required host checks pass, with observed correctness/security failures and review findings resolved. Required device or field acceptance may remain open; name each missing gate in the report.
+- **Acceptance complete:** every required acceptance gate has evidence from the final applicable revision or an explicit user waiver. Record waivers separately; they are not passing checks. An unavailable prerequisite is not a waiver, and a waiver does not turn an observed failure into a pass.
+
+Use `Refs #<issue>` while acceptance is incomplete and leave the issue open. Use `Closes #<issue>` only when acceptance is complete. Keep this decision through fix commits; inspect the run's commit messages for closing trailers before pushing.
 
 ## [AGENTS] Phase 1: Scout (cold only)
 
@@ -78,7 +88,7 @@ git add <slice paths>
 git commit -m "<type>(<scope>): <summary>"
 ```
 
-No `closes` trailer per slice — it lands once in Phase 5 so fix commits cannot strand it mid-range.
+Use non-closing `Refs #<issue>` trailers for slice commits. Phase 5 decides whether the completed range qualifies for a closing trailer.
 
 ### [AGENTS] 3d Slice review (flagged slices only)
 
@@ -91,13 +101,12 @@ Run `skill://implement/references/review.md` over `<base>..HEAD` (max two passes
 ## [YOU] Phase 5: Final wall, push, and report
 
 1. **Final wall** (once, pre-push): run repo-wide typecheck, lint, format, then full test suite using the commands from Phase 1 (warm run: read from repo scripts). If a pre-commit hook already runs static checks, run the full suite alone. No suite in repo → note it and let targeted tests stand.
-2. **Closing trailer + push**:
+2. **Acceptance decision + push:** inspect this run's commit messages. For **acceptance complete**, add `Closes #<issue>` once. Otherwise use `Refs #<issue>` and remove any closing trailer from commits owned by this run before publishing them; do not rewrite published history. If an earlier published closing trailer already closed an incomplete ticket, report it and request reopening rather than claiming completion. Amend only when the required trailer actually changes, then follow the repo's final verification policy.
 ```bash
-git log <base>..HEAD --format=%B | grep -qi "closes #<issue>"  # miss → amend tip to add `closes #<issue>` in body, then re-run final wall
 git push          # no upstream → git push -u origin HEAD
 git status -sb
 ```
-3. **Report**: one row per slice, followed by open review findings and deferred questions:
+3. **Report**: state **implementation verified** or **acceptance complete**, then one row per slice, followed by missing acceptance gates, explicit user waivers, open review findings, and deferred questions:
 
 | Slice | Commit | Review | Tests |
 |---|---|---|---|
