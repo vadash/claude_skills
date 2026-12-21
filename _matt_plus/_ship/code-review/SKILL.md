@@ -10,6 +10,8 @@ Two-axis review of the changes since a fixed point (`<base>`) the user supplies:
 
 `[YOU]` is this thread (orchestrator: pins base, locates spec & standards, dispatches, aggregates). `[AGENTS]` are fresh parallel `reviewer` subagents — folding an axis into this thread defeats the separation. Read-only: leave the working tree untouched.
 
+Each axis returns one canonical result artifact, validated before aggregation. The schema, CLI, exit codes, artifact handling, and no-filesystem-artifact fallback live in `skill://code-review/references/result-contract.md`.
+
 ## [YOU] 1. Pin the base
 
 Whatever ref the user named is `<base>` (SHA, branch, tag, `main`, `HEAD~5`). If none was named, ask — never guess `main`.
@@ -38,16 +40,18 @@ The smell baseline always applies on top and lives in `skill://code-review/refer
 
 ## [AGENTS] 4. Dispatch both reviewers in parallel
 
-Spawn both read-only `reviewer` subagents in one batch with fresh contexts.
+Assign each reviewer its own result-artifact path outside the tracked tree before dispatch. Spawn both read-only `reviewer` subagents in one batch with fresh contexts. Each follows `skill://code-review/references/result-contract.md`: write the strict result JSON to its assigned artifact, validate it with the bundled CLI, and return only the validator's compact stdout. Never hand-write `PASS`.
 
-- **Standards reviewer** — give both diff commands, the commit list, the standards file paths, and `skill://code-review/references/smells.md`:
-  > Read `skill://code-review/references/smells.md` first. Report, per file/hunk: (a) every documented-standard breach (cite file + rule); (b) every baseline smell (name it, quote the hunk). Documented breaches can be hard; smells are judgement calls, and documented repo standards override the baseline. Skip anything tooling already enforces. If the diff touches `docs/adr/`, also check ADR hygiene: flag hunks failing the 30-second lookup test (tuning parameters, CLI flags, schema-migration notes, mechanism walkthroughs) or contradicting another active ADR.
-- **Spec reviewer** (skip if no spec) — give both diff commands, the commit list, and the spec path or contents:
-  > Report: (a) missing or partial spec requirements; (b) unrequested behaviour (scope creep); (c) requirements implemented incorrectly. Quote the spec line behind each finding.
+- **Standards reviewer** — give both diff commands, the commit list, the standards file paths, `skill://code-review/references/smells.md`, and the artifact path:
+  > Read `skill://code-review/references/smells.md` and `skill://code-review/references/result-contract.md` first. Record in the result JSON: (a) every documented-standard breach (cite file:line, verbatim offending quote, verbatim standard quote, reason); (b) every baseline smell (name it, quote the hunk, quote the baseline rule or name, give reason). Documented repo standards override the baseline. Skip anything tooling already enforces. Keep standards and security findings on this axis; never move spec deviations here. If the diff touches `docs/adr/`, also check ADR hygiene: flag hunks failing the 30-second lookup test (tuning parameters, CLI flags, schema-migration notes, mechanism walkthroughs) or contradicting another active ADR. A clean axis is `{"verdict":"PASS","findings":[]}`; any finding makes the verdict `FAIL`.
+- **Spec reviewer** (skip if no spec) — give both diff commands, the commit list, the spec path or contents, and the artifact path:
+  > Read `skill://code-review/references/result-contract.md` first. Record in the result JSON: (a) missing or partial spec requirements; (b) unrequested behaviour (scope creep); (c) requirements implemented incorrectly. For each finding cite file:line, verbatim offending quote, verbatim spec line, and reason. Keep spec deviations on this axis; never move standards or security findings here. A clean axis is `{"verdict":"PASS","findings":[]}`; any finding makes the verdict `FAIL`.
 
-## [YOU] 5. Aggregate
+## [YOU] 5. Validate, then aggregate
 
-Present the reports under `## Standards` and `## Spec`, verbatim or lightly cleaned. Keep them separate — never merge, rerank, or pick a single winner across axes.
+Before aggregating, run the validator yourself on every axis artifact: `python <skill-dir>/scripts/review_result.py <artifact>`. Exit `0` is a clean `PASS`; exit `1` is `FAIL` with compact findings; exit `2`, a missing artifact, empty output, or unavailable validator is invalid. Fail closed: never treat invalid output as `PASS`, and do not aggregate it. Use the validator's output as the axis result; re-render from the artifact if the reviewer returned different text.
+
+Present the validated results under `## Standards` and `## Spec`, keeping axes separate — never merge, rerank, or pick a single winner across axes. For each `FAIL`, include its cited findings. For a clean axis, write `PASS`.
 
 Close with one line per axis: total findings and the worst issue *within that axis* (if any).
 
@@ -55,6 +59,6 @@ Close with one line per axis: total findings and the worst issue *within that ax
 
 A change can pass one axis and fail the other:
 - Follows every convention, implements the wrong thing → **Standards pass, Spec fail.**
-- Matches the spec, breaks repo conventions → **Spec pass, Standards fail.**
+- Matches the spec, breaks repo conventions or security requirements → **Spec pass, Standards fail.**
 
-Separate reports prevent one axis from masking the other.
+Separate artifacts and reports prevent one axis from masking the other.
