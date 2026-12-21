@@ -10,7 +10,7 @@ Use the runtime's inline/delegation policy to assign execution owners. When disp
 
 Authorises local commits and `git push` on the current branch, never a merge.
 
-Flow: `[Scout if cold] → Plan → per slice [Development → Slice wall → Commit → review?] → End review → Acceptance/trailer → Final gate, push, report`.
+Flow: `[Scout if cold] → Plan → per slice [Development → Slice wall → Commit → review?] → End review → Final gate, push, report`.
 
 ## [YOU] Phase 0: Preflight
 
@@ -20,17 +20,7 @@ Flow: `[Scout if cold] → Plan → per slice [Development → Slice wall → Co
 - Distil **R1…Rn** (numbered requirements every reviewer gets). Paste R1…Rn verbatim **plus the worked formula/example** into each slice `context` — the example is the acceptance.
 - Spec gap that changes design → one question before Plan. Small gap → pick the boring option and report it.
 - **Warm** run (design already in this conversation, e.g. after `to-spec` or `grilling`) skips Phase 1. **Cold** run (bare ticket reference) runs Phase 1.
-- **Acceptance prerequisites:** identify required device, platform, signing, and field evidence from the ticket; check availability before Plan using the repo's prerequisite command when provided. Record unavailable gates as **NOT RUN**, then finish reachable work without substituting host tests or mocks for that evidence.
 - **Verification ownership:** read the repo's test policy, commands, and hook contract. Record the exact scoped checks, permitted development mode, and final-gate owner in the plan. Runtime safety constraints take precedence; repository policy chooses commands and coverage. Refresh changed tool/pin prerequisites before starting checks that depend on them.
-
-### Completion states
-
-An observed correctness/security failure on any platform leaves the implementation **unverified** until fixed, even when all host checks pass. Missing evidence and failing evidence are different states.
-
-- **Implementation verified:** reachable implementation and required host checks pass, with observed correctness/security failures and review findings resolved. Required device or field acceptance may remain open; name each missing gate in the report.
-- **Acceptance complete:** every required acceptance gate has evidence from the final applicable revision or an explicit user waiver. Record waivers separately; they are not passing checks. An unavailable prerequisite is not a waiver, and a waiver does not turn an observed failure into a pass.
-
-Use `Refs #<issue>` while acceptance is incomplete and leave the issue open. Use `Closes #<issue>` only when acceptance is complete. Keep this decision through fix commits; inspect the run's commit messages for closing trailers before pushing.
 
 ## [AGENTS] Phase 1: Scout (cold only)
 
@@ -97,7 +87,7 @@ git add <slice paths>
 git commit -m "<type>(<scope>): <summary>"
 ```
 
-Use non-closing `Refs #<issue>` trailers for slice commits. Phase 5 decides whether the completed range qualifies for a closing trailer.
+No `closes` trailer per slice — it lands once in Phase 5 so fix commits cannot strand it mid-range.
 
 ### [AGENTS] 3d Slice review (flagged slices only)
 
@@ -107,18 +97,19 @@ Run `skill://implement/references/review.md` over `<slice base>..HEAD`. Both axe
 
 Run `skill://implement/references/review.md` over `<base>..HEAD` (max two passes: pass 2 only if pass 1 produced fixes; re-check pass-1 findings + fix diff). Fix, commit `fix(<scope>): address review findings`, copy any unclosed finding verbatim into the final report.
 
-## [YOU] Phase 5: Acceptance, final gate, push, and report
+## [YOU] Phase 5: Final gate, push, and report
 
-1. **Prepare the trailer before the final gate:** inspect this run's commit messages. For **acceptance complete**, add `Closes #<issue>` once. Otherwise use `Refs #<issue>` and remove any closing trailer from commits owned by this run before publishing them; do not rewrite published history. If an earlier published closing trailer already closed an incomplete ticket, report it and request reopening rather than claiming completion. Amend only when the required trailer changes. A failing final gate blocks publication and reopens the acceptance decision.
-2. **Run the final gate through its named owner:**
+1. **Closing trailer:** inspect this run's commit messages (see `git log` below). Miss → amend tip to add `closes #<issue>` in body, once here so fix commits cannot strand it mid-range.
+2. **Run the final gate through its named owner, then push:**
    - If the repository's pre-push hook owns the final gate, push once and wait for its result; do not precede it with an equivalent manual host/static gate.
    - Otherwise run the repository-defined final checks once for the final applicable revision, then push. Reuse already-covered checks where repository policy permits; this skill does not widen their scope or prescribe another full suite.
    - A failed gate is not bypassed. Fix the cause, verify the affected scope, and let the owner gate the corrected revision. Missing checks remain **NOT RUN**, not successful no-ops.
 ```bash
+git log <base>..HEAD --format=%B | grep -qi "closes #<issue>"  # miss → amend tip to add `closes #<issue>` in body, then run step 2
 git push          # no upstream → git push -u origin HEAD
 git status -sb
 ```
-3. **Report**: state **implementation verified** or **acceptance complete** (or **unverified** when blocked), then one row per slice, followed by missing acceptance gates, explicit user waivers, open review findings, and deferred questions:
+3. **Report**: one row per slice, followed by open review findings and deferred questions:
 
 | Slice | Commit | Review | Tests |
 |---|---|---|---|
