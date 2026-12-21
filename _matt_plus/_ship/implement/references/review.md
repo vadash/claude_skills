@@ -21,6 +21,8 @@ Artifact: <result JSON path outside the tracked tree>
 Display-channel probe (both axes, only when the diff touches UI output paths): name the
 captured output each branch drops, and where it surfaces instead; a branch that discards
 output with no surface is a finding.
+Apply the conditional lifecycle probe in skill://code-review when the diff changes
+cross-boundary lifecycle transitions; keep the trace within the assigned axis.
 Standards sources: <repo standards paths from Phase 1>
 Spec: R1…Rn verbatim.
 

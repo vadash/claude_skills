@@ -47,6 +47,17 @@ Assign each reviewer its own result-artifact path outside the tracked tree befor
 - **Spec reviewer** (skip if no spec) — give both diff commands, the commit list, the spec path or contents, and the artifact path:
   > Read `skill://code-review/references/result-contract.md` first. Record in the result JSON: (a) missing or partial spec requirements; (b) unrequested behaviour (scope creep); (c) requirements implemented incorrectly. For each finding cite file:line, verbatim offending quote, verbatim spec line, and reason. Keep spec deviations on this axis; never move standards or security findings here. A clean axis is `{"verdict":"PASS","findings":[]}`; any finding makes the verdict `FAIL`.
 
+### Conditional lifecycle probe (review-only)
+
+When the diff changes lifecycle transitions across service/controller/native or other asynchronous/language boundaries, include this probe in both review briefs. Each reviewer stays within its assigned axis.
+
+- **Initiation:** follow the public request through the boundary calls; locate when an in-flight operation becomes visible to cancellation, not just when native work starts.
+- **Cancellation and acknowledgement:** distinguish requesting Stop/cancel from completed teardown. Trace cancellation before entry, during work, and after failure; identify the acknowledgement that permits restart or replacement.
+- **Ownership and recovery:** track who acquires, transfers, and releases resources on success, failure, and cancellation. Follow the resulting states into the next Start/profile-replacement path; check sockets, streams, jobs, native handles, and wake locks where present.
+- **Ordering evidence:** work through at least one concrete adverse ordering with file:line anchors, for example Start accepted → Stop before native entry → late native entry/completion → restart or replacement. State the resulting controller/native state and resource ownership, including what rejects or waits for stale work. Per-function locks or “thread-safe” labels are not ordering evidence.
+
+If an ordering violates the assigned standard/spec, include that sequence and its observable consequence in the finding's `reason`. Keep the existing result schema; this probe adds review reasoning, not a new automated gate or mandatory finding.
+
 ## [YOU] 5. Validate, then aggregate
 
 Before aggregating, run the validator yourself on every axis artifact: `python <skill-dir>/scripts/review_result.py <artifact>`. Exit `0` is a clean `PASS`; exit `1` is `FAIL` with compact findings; exit `2`, a missing artifact, empty output, or unavailable validator is invalid. Fail closed: never treat invalid output as `PASS`, and do not aggregate it. Use the validator's output as the axis result; re-render from the artifact if the reviewer returned different text.
