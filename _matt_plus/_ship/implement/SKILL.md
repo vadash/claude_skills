@@ -6,11 +6,11 @@ disable-model-invocation: true
 
 You are the **Orchestrator** (`[YOU]`) for one ticket. `[YOU]` holds the plan, git state, and report (the run's memory). `[AGENTS]` marks subagent dispatches — source reading, diffs, and long logs live there so orchestrator context stays clean.
 
-Dispatch via `task`, one batch per phase: top-level `context` (shared goal + constraints), `tasks[]` with `task` and `solutionSpace`; `scout` reads, `task` writes, `reviewer` reviews. Never pass `tools` (it strips the native toolset).
+Use the runtime's inline/delegation policy to assign execution owners. When dispatching, use `task`, one batch per phase: top-level `context` (shared goal + constraints), `tasks[]` with `task` and `solutionSpace`; `scout` reads, `task` writes, `reviewer` reviews. Never pass `tools` (it strips the native toolset).
 
 Authorises local commits and `git push` on the current branch, never a merge.
 
-Flow: `[Scout if cold] → Plan → per slice [Worker → Slice wall → Commit → review?] → End review → Final wall, push, report`.
+Flow: `[Scout if cold] → Plan → per slice [Development → Slice wall → Commit → review?] → End review → Acceptance/trailer → Final gate, push, report`.
 
 ## [YOU] Phase 0: Preflight
 
@@ -21,6 +21,7 @@ Flow: `[Scout if cold] → Plan → per slice [Worker → Slice wall → Commit 
 - Spec gap that changes design → one question before Plan. Small gap → pick the boring option and report it.
 - **Warm** run (design already in this conversation, e.g. after `to-spec` or `grilling`) skips Phase 1. **Cold** run (bare ticket reference) runs Phase 1.
 - **Acceptance prerequisites:** identify required device, platform, signing, and field evidence from the ticket; check availability before Plan using the repo's prerequisite command when provided. Record unavailable gates as **NOT RUN**, then finish reachable work without substituting host tests or mocks for that evidence.
+- **Verification ownership:** read the repo's test policy, commands, and hook contract. Record the exact scoped checks, permitted development mode, and final-gate owner in the plan. Runtime safety constraints take precedence; repository policy chooses commands and coverage. Refresh changed tool/pin prerequisites before starting checks that depend on them.
 
 ### Completion states
 
@@ -47,21 +48,29 @@ Fixed output contract for both: ≤500 words, headings `Files / Seams / Commands
    - `Files` (write list) and `Read-only` (lifecycle owners to read, never edit: construction, event wiring, reset seams)
    - Targeted verification command, commit message, and **review flag**
    - Every file the suite needs at the boundary belongs in that slice; a slice needing its successor to go green isn't a boundary.
-3. **Workers** — fresh Worker per slice for disjoint modules; reuse one Worker when slices build directly on the previous diff.
+3. **Owners** — keep bounded work inline when runtime policy calls for it. Independent substantial work may run concurrently once shared prerequisites and interface contracts are settled and write scopes are disjoint. Sequence dependent slices; reuse the owner when work builds directly on its previous diff. Name one integration owner for each joined boundary.
 4. **Review flags** — set once here: flag a slice if it touches the public seam, a contract a later slice consumes, spans multiple files, or is non-mechanical.
 
 ## [YOU] Phase 3: Slice loop
 
-### [AGENTS] 3a Worker
+### [YOU / AGENTS] 3a Development
 
-One Worker (`task`) per slice, sequentially — never parallel, and never spawn a second Worker for an edit a live Worker owns (`write agent://<id>` for follow-ups; park/kill before spawning another).
+Execute with the owners selected in Plan. Each file has one live writer. Send changes to an active owner via `write agent://<id>`; transfer ownership only after that owner has stopped editing. Batch independent dispatches; sequence consumers of unfinished contracts.
+
+**Development mode** (choose at preflight):
+- **RED/GREEN allowed:** use the narrow development loop in `skill://tdd`. Its probes are separate from final verification; the named final-gate owner handles broader coverage.
+- **Final-only runtime:** prepare tests and implementation statically, then run the scoped checks after edits settle. Report RED as **NOT RUN**; a compilation/setup failure is not behavioral RED evidence.
+
+For delegated work, provide:
 
 ```markdown
 Target slice: <description>
 Public seam: <interface contract>
 Files: <write paths>
 Read-only: <lifecycle owners>
-Verification command: <targeted test command + file-scoped lint only>
+Development mode: <RED/GREEN allowed | final-only runtime>
+Verification command: <exact scoped commands from repo policy>
+Final-gate owner: <repository hook | orchestrator command; outside this worker's scope>
 
 First read and follow: skill://tdd, skill://ponytail, skill://documenting-code, skill://caveman.
 ```
@@ -70,14 +79,14 @@ Brief rules:
 - Use `grep` and ranged `read`; no `bash` grep/sed, no `history://` pulls.
 - Ambiguity that changes tests → ask via `write agent://<id>` before inventing; small gap → boring option + report.
 - Mechanical fallout in files read to verify (types, imports, format) → fix and report, don't ask.
-- Targeted test + file-scoped lint only (never repo-wide gates — Phase 5's final wall owns them).
-- Report must show RED→GREEN proof.
+- Follow the selected development mode and exact scoped commands; the named final-gate owner handles broader verification.
+- Report commands, outcomes, and checked inputs. Include observed RED/GREEN evidence or explicit **RED NOT RUN** with the runtime constraint; never infer a passing check from a file timestamp.
 
 ### [YOU] 3b Slice wall
 
-Run the slice's targeted verification command plus file-scoped lint.
+At the join, verify the slice and affected callers after their last relevant edit. Reuse an owner's recorded result only when its checked inputs are unchanged; run uncovered scoped tests/static checks rather than repeating an identical gate. Repository hooks remain enabled and own their configured checks.
 
-Fix and rerun: one-line **mechanical** fix (format, import, typo, lint nit) → you fix it; anything else → one Worker fixer with the failure output.
+On failure, return the output to the file's owner (or fix inline-owned work), then re-run the affected checks. One-line mechanical fixes may be handled by the integration owner.
 
 ### [YOU] 3c Commit
 
@@ -98,19 +107,22 @@ Run `skill://implement/references/review.md` over `<slice base>..HEAD`. Both axe
 
 Run `skill://implement/references/review.md` over `<base>..HEAD` (max two passes: pass 2 only if pass 1 produced fixes; re-check pass-1 findings + fix diff). Fix, commit `fix(<scope>): address review findings`, copy any unclosed finding verbatim into the final report.
 
-## [YOU] Phase 5: Final wall, push, and report
+## [YOU] Phase 5: Acceptance, final gate, push, and report
 
-1. **Final wall** (once, pre-push): run repo-wide typecheck, lint, format, then full test suite using the commands from Phase 1 (warm run: read from repo scripts). If a pre-commit hook already runs static checks, run the full suite alone. No suite in repo → note it and let targeted tests stand.
-2. **Acceptance decision + push:** inspect this run's commit messages. For **acceptance complete**, add `Closes #<issue>` once. Otherwise use `Refs #<issue>` and remove any closing trailer from commits owned by this run before publishing them; do not rewrite published history. If an earlier published closing trailer already closed an incomplete ticket, report it and request reopening rather than claiming completion. Amend only when the required trailer actually changes, then follow the repo's final verification policy.
+1. **Prepare the trailer before the final gate:** inspect this run's commit messages. For **acceptance complete**, add `Closes #<issue>` once. Otherwise use `Refs #<issue>` and remove any closing trailer from commits owned by this run before publishing them; do not rewrite published history. If an earlier published closing trailer already closed an incomplete ticket, report it and request reopening rather than claiming completion. Amend only when the required trailer changes. A failing final gate blocks publication and reopens the acceptance decision.
+2. **Run the final gate through its named owner:**
+   - If the repository's pre-push hook owns the final gate, push once and wait for its result; do not precede it with an equivalent manual host/static gate.
+   - Otherwise run the repository-defined final checks once for the final applicable revision, then push. Reuse already-covered checks where repository policy permits; this skill does not widen their scope or prescribe another full suite.
+   - A failed gate is not bypassed. Fix the cause, verify the affected scope, and let the owner gate the corrected revision. Missing checks remain **NOT RUN**, not successful no-ops.
 ```bash
 git push          # no upstream → git push -u origin HEAD
 git status -sb
 ```
-3. **Report**: state **implementation verified** or **acceptance complete**, then one row per slice, followed by missing acceptance gates, explicit user waivers, open review findings, and deferred questions:
+3. **Report**: state **implementation verified** or **acceptance complete** (or **unverified** when blocked), then one row per slice, followed by missing acceptance gates, explicit user waivers, open review findings, and deferred questions:
 
 | Slice | Commit | Review | Tests |
 |---|---|---|---|
 
 ## Edit ownership
 
-The **Worker** makes the first edit on every slice. Your context is the run's memory; spend the Worker's disposable context on code. After a Worker reports, `[YOU]` edits tracked files only for: one-line mechanical fixes, mechanical review findings, and git/cleanup (`.gitignore`, `.work/`). Design or multi-site changes always go back out as a dispatch.
+The selected **owner** makes the first edit in its write scope: `[YOU]` for inline work, the assigned Worker for delegated work. Keep plan, git state, and evidence with `[YOU]`. While an owner is editing, route design or multi-site follow-ups to that owner; do not create a competing writer. After handoff, the integration owner may handle mechanical fixes and cleanup, or explicitly take ownership under the runtime's inline/delegation policy.

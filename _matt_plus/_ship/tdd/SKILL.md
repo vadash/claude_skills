@@ -34,6 +34,8 @@ When the interface shape itself is in question (depth, seam placement, what to e
 
 ## Rules of the loop
 
+Use this loop when the active runtime permits intermediate test execution. If it requires final-only verification, prepare tests and implementation statically, run the required scoped checks after edits settle, and report **RED NOT RUN**. That is verified final-only work, not observed TDD proof. The repository's verification policy owns final gates; the loop does not add a full-suite gate.
+
 - **Red before green.** Write one failing test at the agreed seam and watch it fail *because the behaviour is missing* (not a typo or missing import), then write only enough code to pass it. No speculative features.
-- **One slice at a time.** One seam, one test, one minimal implementation per cycle.
+- **One cycle at a time per owner.** One seam, one test, one minimal implementation per cycle; independent owners may work on disjoint slices under the orchestration policy.
 - **Refactoring belongs to review, not this loop.** Hand the green cycle to `skill://code-review` to drive cleanup with behaviour unchanged.
