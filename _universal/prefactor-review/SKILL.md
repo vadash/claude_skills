@@ -27,9 +27,9 @@ Extract from the request and conversation:
 - Constraints: public API compatibility, platform boundaries, testing policy, release gates, and the project's tolerance for complexity.
 - The role of cited commits: examples of successful simplification are not automatically the review baseline.
 
-Read current repository guidance and authoritative requirements. Resolve accessible issue links and remaining-ticket dependencies. Respect documented supersession of older requirements.
+Read current repository guidance and authoritative requirements. Resolve accessible issue links and remaining-ticket dependencies, respecting documented supersession of older requirements.
 
-Use the current implementation as the assessment subject unless the user specifies otherwise. Do not invent a history baseline: locate a documented milestone boundary, or use an explicitly labeled bounded history sample. Keep uncommitted code separate from historical churn measurements. If upcoming work is unavailable, identify that limitation and make the payback judgment conditional rather than inventing a roadmap. Ask only for information unavailable through the tools that materially changes the assessment.
+Use the current implementation as the assessment subject unless specified otherwise. Locate a documented milestone boundary or use an explicitly labeled bounded history sample, keeping uncommitted changes separate from historical churn. If upcoming work is unavailable, note that limitation and make the payback judgment conditional rather than inventing a roadmap. Ask only for information unavailable through tools that materially changes the assessment.
 
 ## 2. Locate and measure candidate hotspots
 
@@ -37,16 +37,13 @@ Map upcoming requirements to existing owners and callers first. Then inspect the
 
 ### Use read-only scouts for reconnaissance
 
-After an initial source/search pass establishes scope, use read-only `scout` subagents to explore still-unmapped areas. They provide inexpensive starting points while keeping broad discovery out of the main context. Use them when at least two independent research slices each require substantial exploration; keep a small or already-understood scope inline. Do not delegate the overall verdict or manufacture extra slices just to spawn agents.
+After an initial pass establishes scope, use read-only `scout` subagents when at least two independent research slices each need substantial exploration; keep small or already-understood scopes inline and never delegate the verdict.
 
-- Dispatch independent slices together, typically by subsystem or ownership boundary. Give each scout its scope, relevant upcoming requirements, history window if applicable, and the read-only/no-artifact contract. Do not ask every scout to survey the entire repository.
-- Ask for a compact inline handoff: candidate hotspot; `file:line` anchors and short evidence excerpts; relevant callers/tests; upcoming consumer; counterevidence or uncertainty. For metrics, require the measurement method and scope. Request only the strongest leads, not raw file dumps or a finished report.
-- While scouts explore, investigate the known central boundary or another non-overlapping question yourself. Avoid duplicate discovery work.
-- Treat every scout result as an **unverified lead**, including confident claims, counts, and claims that an area is clean. Scouts can miss callers, misread synchronization, cite stale lines, or confuse a test's name with its actual coverage.
-- Before using a scout claim in the report, personally inspect its source anchors and relevant caller/test context. Independently verify metrics that materially support the verdict. Trace claimed failure orderings end to end; agreement between scouts is not verification.
-- Drop disproven leads. Label unresolved ones as limitations, not findings or reasons to refactor. The main agent owns the evidence, prioritization, and final recommendation.
+- **Dispatch in parallel by subsystem or ownership boundary:** give each scout its narrow scope, relevant upcoming requirements, history window if applicable, and the read-only/no-artifact contract while you inspect the central boundary yourself.
+- **Request a compact inline handoff:** candidate hotspot, `file:line` anchors with short excerpts, relevant callers/tests, upcoming consumer, measurement method/scope, and counterevidence or uncertainty — no raw file dumps or finished reports.
+- **Verify every lead before citing it:** treat scout output (including counts, synchronization claims, and "clean" verdicts) as unverified until you inspect the source anchors, callers/tests, and failure orderings yourself. Drop disproven leads and label unresolved ones as limitations.
 
-If scouts are unavailable, do the same scoped discovery inline and retain the same evidence standard. Scout reconnaissance supplements source inspection; it never substitutes for it.
+If scouts are unavailable, run the same scoped discovery inline under the same evidence standard.
 
 ### Measure the candidates
 
@@ -58,10 +55,11 @@ Useful signals include:
 - Mutable state, locks, conditions, cancellation tokens, generations, timers, and persistence callbacks.
 - Responsibilities sharing an owner despite different lifetimes or reset rules.
 - Duplicated policy decisions, error mapping, state derivation, or resource accounting.
+- Drifted repository docs, missing or contradictory coding standards, or noisy/ambiguous verification paths that actively tax remaining work.
 
-Use inexpensive, scoped measurements; do not build an analysis framework. Report how important numbers were obtained: revision window, production/test exclusions, and the definition of a counted lock, field, or review-fix commit. Label textual searches and commit-message classifications as proxies. Account for renames or state their limitation when relevant. Do not present a recent-history sample as the whole epic.
+Use inexpensive, scoped measurements; report how material numbers were obtained (revision window, production/test exclusions, and proxy definitions for counted locks, fields, or review-fix commits, noting rename limits where relevant).
 
-Metrics nominate candidates; they do not prove debt. A large protocol adapter may be cohesive. A small coordinator may contain the dangerous ownership split. Read a representative apparently healthy area before declaring the debt localized; do not certify untouched subsystems as clean.
+Metrics nominate candidates; they do not prove debt. A large protocol adapter may be cohesive, while a small coordinator may hide a dangerous ownership split. Inspect at least one apparently healthy area before calling debt localized, and never certify uninspected subsystems as clean.
 
 ## 3. Trace the actual structural risk
 
@@ -73,11 +71,15 @@ For concurrent or asynchronous code, trace:
 - Who owns resources during success, failure, cancellation, and replacement.
 - Lock ordering and callbacks across unlocked or cross-language boundaries.
 - How stale completions are rejected and how restart becomes safe.
+- How stale completions from a detached or replaced instance are prevented from mutating a newer instance's state.
 - Where state resets, activity accounting, persistence, and diagnostics become authoritative.
 
 For other code, trace the equivalent dependency problem: duplicated business decisions, change amplification, transactional ownership, or unstable contracts.
 
-Read the tests protecting the behavior. Name what they actually observe; test LOC, test names, and prior green status do not establish coverage of an adverse ordering.
+Read the tests protecting the behavior:
+
+- **Coverage:** name what they actually observe; test LOC, test names, and prior green runs do not prove an adverse ordering is covered.
+- **Coupling to internals:** check whether tests access private fields, unexported helpers, reflection, or internal mocks versus only the public seam. High internal coupling directly changes refactor ROI and dictates whether an extraction can preserve tests untouched or requires explicit test updates.
 
 Classify each finding explicitly:
 
@@ -85,7 +87,7 @@ Classify each finding explicitly:
 - **Structural risk:** ownership or coupling makes a named upcoming change fragile, but no current failure is established.
 - **Maintainability cost:** a demonstrated repeated change burden, not merely an aesthetic preference.
 
-Give `file:line` anchors and a concrete sequence or example. Do not claim that lock counts prove races, that all churn is avoidable, or that a refactor guarantees fewer review rounds.
+Give `file:line` anchors and a concrete sequence or example. Lock counts do not prove races, and structural cleanup never guarantees zero future regressions.
 
 ## 4. Decide whether changing it now pays off
 
@@ -100,55 +102,56 @@ For each candidate, compare:
 
 Assign an action: **prefactor now**, **fix defect now**, **extract within the consuming ticket**, **defer**, or **leave alone**.
 
-Prefer deletion, consolidation, and clear ownership over new frameworks. Moving methods or grouping fields only counts as an improvement if it clarifies an invariant, owner, reset boundary, or dependency; fewer lines in one file is not sufficient.
+Guiding principles:
 
-Keep behavior-preserving extraction separate from bug fixes and new behavior. Clock fixes, accounting hooks, hard-stop admission, and diagnostic changes may alter behavior even when bundled with a structural cleanup. Do not prescribe speculative hooks when an existing authoritative transition already provides the seam.
-
-Avoid defaulting to actors/event loops, new abstraction layers, public API redesign, or per-package mock infrastructure. Recommend a broader redesign only when concrete evidence shows that a smaller repair cannot support the required work. Never force exactly two hotspots or a predetermined target file size.
+- **Clarify ownership, don't just move lines:** prefer deletion, consolidation, and clear ownership over new frameworks. Moving methods or grouping fields only pays off when it clarifies an invariant, owner, reset boundary, or dependency.
+- **Consolidate existing seams; never pre-wire unused hooks:** a prefactor ensures an upcoming ticket has *one* clean, authoritative owner or transition to plug into — it never prescribes unused callbacks, stub parameters, or dead extension points before a real consumer exists. Let the consuming ticket add its own hook when it lands.
+- **Separate extraction from behavior change:** keep pure behavior-preserving moves distinct from bug fixes or new behavior (clock fixes, accounting, admission policies, diagnostics).
+- **Treat docs/standards cleanup strictly by ROI:** recommend fixing drifted docs, coding standards, or verification routing only when concrete drift or repeated friction is observed — never speculative documentation.
+- **Stay boring:** avoid defaulting to actors/event loops, new abstraction layers, public API redesign, or per-package mock infrastructure unless evidence shows a smaller repair cannot support the upcoming work.
 
 ## 5. Report in the conversation
 
-Lead with a decision, not a description of the review process. Use the following structure, omitting empty sections rather than padding the report.
+Lead with a decision, not a description of the review process. Omit empty sections rather than padding.
 
 ### Verdict
 
-One or two sentences: continue as-is, surgical prefactor, or broader change; identify the relevant timing and boundary. State material confidence limits here.
+One or two sentences: continue as-is, surgical prefactor, or broader change; identify the timing, boundary, and any material confidence limits.
 
 ### Evidence: debt versus upcoming work
 
-Briefly state the inspected scope and history/measurement basis, then give one comparison table:
+State the inspected scope and measurement basis briefly, then give one comparison table:
 
 | Area | Measured size / churn | Ownership or state evidence | Upcoming consumers | Action |
 |---|---|---|---|---|
 
-Use verified numbers where useful and concrete descriptions elsewhere. Mark unavailable measurements rather than inventing precision. Keep detailed counts in this table instead of repeating them throughout the report.
+Use verified figures where useful and mark unavailable measurements explicitly; keep detailed counts here rather than repeating them in prose.
 
 ### Why the selected hotspots matter
 
-For each hotspot, give its classification, source anchors, the concrete problem, and how the next work would encounter it. Distinguish current bugs from prospective difficulty. Include relevant counterevidence, such as a cohesive boundary or a strong existing behavior test.
-
-If the user cites earlier successful cleanups, explain what made those changes valuable and whether that mechanism transfers here. Do not treat a large deletion count as proof that another rewrite will help.
+For each hotspot, state its classification, source anchors, the concrete problem, and how the next work encounters it, plus any counterevidence (cohesive boundary, strong existing behavior test). If the user cited earlier successful cleanups, explain what made them work and whether that mechanism transfers here.
 
 ### Surgical plan
 
-Order the smallest justified passes. For each, specify:
+Order the smallest justified passes. For each pass, specify:
 
-- Exact responsibility or decision to consolidate and its owner.
-- Files/symbols and directly affected callers.
-- Invariants and public contracts to preserve.
-- Whether it is a pure extraction or a separate behavior fix.
-- The existing focused verification command or test scope, and any genuine coverage gap.
-- An observable stopping condition and connection to the next consuming requirement.
+- **Responsibility & owner:** exact decision or boundary to consolidate.
+- **Files / callers:** touched files/symbols and directly affected callers or coupled tests.
+- **Invariants & contracts:** lock orderings, public APIs, or behaviors that must hold.
+- **Change class:** pure extraction vs. separate defect fix vs. docs/standards alignment.
+- **Order & dependency:** why this pass runs here (independent vs. prerequisite for a later pass).
+- **Verification & review gate:** existing focused command/test scope, any coverage gap, and whether concurrency/lifecycle/public-contract changes warrant a post-pass code review.
+- **Exit criterion:** observable stopping condition tied to the next consuming requirement.
 
-Bound the plan by scope and exit criteria. Use a calendar time box only if the user provides one or explicitly label it an estimate; do not invent precise savings or guaranteed review-pass reductions. Do not turn the assessment into a second epic.
+Bound the plan by scope and exit criteria (use a calendar time box only if the user supplies one or explicitly mark it an estimate).
 
 ### Leave alone / defer
 
-Name the areas not worth changing now and why: isolated and cohesive, no imminent consumer, protected high-risk machinery, or about to be replaced by planned work. Distinguish **not worth changing** from **not inspected**.
+Name the areas not worth changing now and why (cohesive, no imminent consumer, protected high-risk machinery, or about to be replaced). Distinguish **not worth changing** from **not inspected**.
 
 ### Bottom line and limits
 
-State what should happen before the next ticket and what can wait. Name any material inaccessible evidence or unverified assumptions. Say that this was a read-only assessment and tests were not run; do not imply runtime correctness or release readiness.
+State what should happen before the next ticket and what can wait. Name any inaccessible evidence or unverified assumptions, and note that this was a read-only assessment with no tests run.
 
 ## Calibration
 
