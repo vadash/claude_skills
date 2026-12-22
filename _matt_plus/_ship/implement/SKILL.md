@@ -62,7 +62,7 @@ Development mode: <RED/GREEN allowed | final-only runtime>
 Verification command: <exact scoped commands from repo policy>
 Final-gate owner: <repository hook | orchestrator command; outside this worker's scope>
 
-First read and follow: skill://tdd, skill://ponytail, skill://documenting-code, skill://caveman.
+First read and follow: skill://tdd, skill://ponytail (plus skill://documenting-code when adding or refactoring comments/docstrings).
 ```
 
 Brief rules:
@@ -70,7 +70,7 @@ Brief rules:
 - Ambiguity that changes tests → ask via `write agent://<id>` before inventing; small gap → boring option + report.
 - Mechanical fallout in files read to verify (types, imports, format) → fix and report, don't ask.
 - Follow the selected development mode and exact scoped commands; the named final-gate owner handles broader verification.
-- Report commands, outcomes, and checked inputs. Include observed RED/GREEN evidence or explicit **RED NOT RUN** with the runtime constraint; never infer a passing check from a file timestamp.
+- Report tersely: changed files, commands, outcomes, and checked inputs. Include observed RED/GREEN evidence or explicit **RED NOT RUN** with the runtime constraint; never infer a passing check from a file timestamp.
 
 ### [YOU] 3b Slice wall
 
